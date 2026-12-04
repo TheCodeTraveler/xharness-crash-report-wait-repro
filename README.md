@@ -2,7 +2,7 @@
 
 `CrashSnapshotReporter.EndCaptureAsync` (dotnet/xharness, simulator path) stops waiting at the first new crash report, even one that is unrelated to the app. On a simulator, system daemons often write `.ips` files first, so the app's own report, which ReportCrash writes about 18 s after the crash, is never collected, although the 30 s crash budget would have covered it.
 
-Upstream issue: (to be filed)
+Upstream issue: [dotnet/xharness#1834](https://github.com/dotnet/xharness/issues/1834)
 CI: [run 47397456001](https://github.com/TheCodeTraveler/xharness-crash-report-wait-repro/actions/runs/47397456001)
 
 ## Repro
