@@ -5,7 +5,7 @@ import os
 import sys
 
 LEGS = {
-    # leg: (scenario file, expectation text, check)
+    # leg: (scenario file, expectation text)
     "bug": ("unrelated-report-first", "unmodified xharness: EndCaptureAsync returns within ~1 s with no matched report, although the app report lands at 3 s (budget 10 s)"),
     "control": ("app-report-only", "unmodified xharness, no unrelated report: waits ~3 s and matches the app report"),
     "fix": ("unrelated-report-first", "patched xharness, same scenario as bug: waits ~3 s and matches the app report"),

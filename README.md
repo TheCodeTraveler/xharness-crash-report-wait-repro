@@ -8,19 +8,26 @@ CI: (run link added after the first run)
 ## Repro
 
 ```bash
-./scripts/repro.sh   # needs bash, git, python3, internet; any OS
+./scripts/repro.sh   # needs bash, git, python3, internet; macOS or Linux
 ```
 
-It checks out dotnet/xharness at `3aef03a84ca48d693e99157858c6d5d1f0b9ee57` (main, 2026-11-19; same code as `11.0.0-prerelease.26556.1`), adds one xunit file ([tests/CrashSnapshotReporterWaitRepro.cs](tests/CrashSnapshotReporterWaitRepro.cs)) and runs the real `CrashSnapshotReporter` against a fake `$HOME/Library/Logs/DiagnosticReports`:
+It checks out dotnet/xharness at `3aef03a84ca48d693e99157858c6d5d1f0b9ee57` (`3aef03a8` is main and the commit of the latest published xharness `11.0.0-prerelease.26569.1`, per its dotnet-eng nuspec `commit=3aef03a8`; the real-world runs used `26556.1`, whose `CrashSnapshotReporter.cs` is byte-identical, unchanged since dotnet/xharness#1696, which added matching but kept the `break`), with the SDK `11.0.100-rc.1.26420.103` that xharness's `global.json` selects, adds one xunit file ([tests/CrashSnapshotReporterWaitRepro.cs](tests/CrashSnapshotReporterWaitRepro.cs)) and runs the real `CrashSnapshotReporter` against a fake `$HOME/Library/Logs/DiagnosticReports`:
 
 1. `StartCaptureAsync` on an empty directory.
 2. Optionally, an unrelated `assistantd-*.ips` appears.
 3. The app's `Sample-*.ips` (matching bundle id and process name) appears 3 s later.
 4. `EndCaptureAsync(10 s)`.
 
+## Observed vs expected
+
+- Observed: `EndCaptureAsync(10 s)` returns in ~0 s with `MatchedReport == null`, although the app report appears at 3 s.
+- Expected: it keeps polling until the app report appears at 3 s and matches it.
+
+The 3 s and 10 s stand in for the real ~18 s and 30 s.
+
 ## Legs
 
-| Leg | Setup | Expected |
+| Leg | Setup | Leg passes when |
 |---|---|---|
 | bug | unmodified xharness, unrelated report present | returns in ~0 s, `MatchedReport` is null, app report written 3 s later |
 | control | same, no unrelated report | waits ~3 s, `MatchedReport` is the app report |

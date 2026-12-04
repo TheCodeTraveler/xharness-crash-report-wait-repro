@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Usage: run-xunit.sh <xharness-checkout> <results-dir> [patch-file]
 set -euo pipefail
-checkout="$1"
-results_dir="$2"
+checkout="$(cd "$1" && pwd)"
+results_dir="$(mkdir -p "$2" && cd "$2" && pwd)"
 patch_file="${3:-}"
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 tests_project="$checkout/tests/Microsoft.DotNet.XHarness.iOS.Shared.Tests"
@@ -13,6 +13,5 @@ if [ -n "$patch_file" ]; then
 fi
 
 export REPRO_RESULTS_DIR="$results_dir"
-mkdir -p "$results_dir"
-"$checkout/.dotnet/dotnet" test "$tests_project/Microsoft.DotNet.XHarness.iOS.Shared.Tests.csproj" \
-  -c Release --filter "FullyQualifiedName~CrashSnapshotReporterWaitRepro"
+(cd "$checkout" && ./.dotnet/dotnet test tests/Microsoft.DotNet.XHarness.iOS.Shared.Tests/Microsoft.DotNet.XHarness.iOS.Shared.Tests.csproj \
+  -c Release --filter "FullyQualifiedName~CrashSnapshotReporterWaitRepro")

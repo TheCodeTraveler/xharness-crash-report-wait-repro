@@ -1,5 +1,5 @@
 diff --git a/src/Microsoft.DotNet.XHarness.iOS.Shared/CrashSnapshotReporter.cs b/src/Microsoft.DotNet.XHarness.iOS.Shared/CrashSnapshotReporter.cs
-index 2643e68..1f6ef34 100644
+index 2643e68..ba9a491 100644
 --- a/src/Microsoft.DotNet.XHarness.iOS.Shared/CrashSnapshotReporter.cs
 +++ b/src/Microsoft.DotNet.XHarness.iOS.Shared/CrashSnapshotReporter.cs
 @@ -36,6 +36,7 @@ public class CrashSnapshotReporter : ICrashSnapshotReporter
@@ -10,22 +10,49 @@ index 2643e68..1f6ef34 100644
  
      public AppleCrashReportDiagnostics CaptureDiagnostics { get; } = new();
  
-@@ -114,7 +115,7 @@ public class CrashSnapshotReporter : ICrashSnapshotReporter
+@@ -109,13 +110,27 @@ public class CrashSnapshotReporter : ICrashSnapshotReporter
+                 continue;
+             }
+ 
+-            WriteInventory("crash-reports-after.txt", "Crash reports after launch", allCrashFiles);
+-            _log.WriteLine("Found {0} new crash report(s)", newCrashFiles.Count);
++            if (_isDevice)
++            {
++                WriteInventory("crash-reports-after.txt", "Crash reports after launch", allCrashFiles);
++                _log.WriteLine("Found {0} new crash report(s)", newCrashFiles.Count);
++            }
  
              if (!_isDevice)
              {
 -                foreach (var path in newCrashFiles.OrderBy(path => path, StringComparer.Ordinal))
-+                foreach (var path in newCrashFiles.Where(_processedCrashes.Add).OrderBy(path => path, StringComparer.Ordinal))
++                var unprocessedCrashFiles = newCrashFiles
++                    .Where(path => !_processedCrashes.Contains(path))
++                    .OrderBy(path => path, StringComparer.Ordinal)
++                    .ToList();
++
++                if (unprocessedCrashFiles.Count > 0)
                  {
++                    _log.WriteLine("Found {0} new crash report(s)", unprocessedCrashFiles.Count);
++                }
++
++                foreach (var path in unprocessedCrashFiles)
++                {
++                    _processedCrashes.Add(path);
                      // It can happen that the crash log is still being written to so we have to retry
                      int retry = 1;
-@@ -153,7 +154,12 @@ public class CrashSnapshotReporter : ICrashSnapshotReporter
+                     while (true)
+@@ -153,7 +168,17 @@ public class CrashSnapshotReporter : ICrashSnapshotReporter
                  }
              }
  
 -            break;
 +            if (_isDevice || CaptureDiagnostics.MatchedReport is not null || stopwatch.Elapsed.TotalSeconds > timeout.TotalSeconds)
 +            {
++                if (!_isDevice)
++                {
++                    WriteInventory("crash-reports-after.txt", "Crash reports after launch", allCrashFiles);
++                }
++
 +                break;
 +            }
 +
