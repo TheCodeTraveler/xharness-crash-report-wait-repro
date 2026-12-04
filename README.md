@@ -3,7 +3,7 @@
 `CrashSnapshotReporter.EndCaptureAsync` (dotnet/xharness, simulator path) stops waiting at the first new crash report, even one that is unrelated to the app. On a simulator, system daemons often write `.ips` files first, so the app's own report, which ReportCrash writes about 18 s after the crash, is never collected, although the 30 s crash budget would have covered it.
 
 Upstream issue: (to be filed)
-CI: (run link added after the first run)
+CI: [run 47397456001](https://github.com/TheCodeTraveler/xharness-crash-report-wait-repro/actions/runs/47397456001)
 
 ## Repro
 
@@ -25,17 +25,17 @@ It checks out dotnet/xharness at `3aef03a84ca48d693e99157858c6d5d1f0b9ee57` (`3a
 
 The 3 s and 10 s stand in for the real ~18 s and 30 s.
 
-## Legs
+## Cases
 
-| Leg | Setup | Leg passes when |
+| Case | Setup | Case passes when |
 |---|---|---|
 | bug | unmodified xharness, unrelated report present | returns in ~0 s, `MatchedReport` is null, app report written 3 s later |
 | control | same, no unrelated report | waits ~3 s, `MatchedReport` is the app report |
 | fix | [patched copy](patches/wait-for-matching-report.patch), same scenario as bug | waits ~3 s, `MatchedReport` is the app report |
 
-Each scenario writes `results/<scenario>.json`; `scripts/assert-leg.py` judges it and fails when the file is missing. The workflow ([.github/workflows/repro.yml](.github/workflows/repro.yml)) is green only when the bug leg shows the bug and the control and fix legs are clean. The job summary has a table of expected vs observed per leg.
+Each scenario writes `results/<scenario>.json`; `scripts/assert-leg.py` judges it and fails when the file is missing. The workflow ([.github/workflows/repro.yml](.github/workflows/repro.yml)) is green only when the bug case shows the bug and the control and fix cases are clean. The job summary has a table of expected vs observed per case.
 
-Local result: bug 0.00 s / no match; control 4.02 s / matched; fix 3.01 s / matched.
+CI result ([run 47397456001](https://github.com/TheCodeTraveler/xharness-crash-report-wait-repro/actions/runs/47397456001)): bug 0.009 s / no match; control 4.03 s / matched; fix 3.02 s / matched.
 
 ## Real-world evidence
 
