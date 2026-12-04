@@ -1,0 +1,35 @@
+diff --git a/src/Microsoft.DotNet.XHarness.iOS.Shared/CrashSnapshotReporter.cs b/src/Microsoft.DotNet.XHarness.iOS.Shared/CrashSnapshotReporter.cs
+index 2643e68..1f6ef34 100644
+--- a/src/Microsoft.DotNet.XHarness.iOS.Shared/CrashSnapshotReporter.cs
++++ b/src/Microsoft.DotNet.XHarness.iOS.Shared/CrashSnapshotReporter.cs
+@@ -36,6 +36,7 @@ public class CrashSnapshotReporter : ICrashSnapshotReporter
+     private readonly string _symbolicateCrashPath;
+     private HashSet<string> _initialCrashes;
+     private int _matchedReportScore;
++    private readonly HashSet<string> _processedCrashes = new();
+ 
+     public AppleCrashReportDiagnostics CaptureDiagnostics { get; } = new();
+ 
+@@ -114,7 +115,7 @@ public class CrashSnapshotReporter : ICrashSnapshotReporter
+ 
+             if (!_isDevice)
+             {
+-                foreach (var path in newCrashFiles.OrderBy(path => path, StringComparer.Ordinal))
++                foreach (var path in newCrashFiles.Where(_processedCrashes.Add).OrderBy(path => path, StringComparer.Ordinal))
+                 {
+                     // It can happen that the crash log is still being written to so we have to retry
+                     int retry = 1;
+@@ -153,7 +154,12 @@ public class CrashSnapshotReporter : ICrashSnapshotReporter
+                 }
+             }
+ 
+-            break;
++            if (_isDevice || CaptureDiagnostics.MatchedReport is not null || stopwatch.Elapsed.TotalSeconds > timeout.TotalSeconds)
++            {
++                break;
++            }
++
++            await Task.Delay(TimeSpan.FromSeconds(1));
+ 
+         } while (true);
+     }
